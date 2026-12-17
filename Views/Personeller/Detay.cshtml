@@ -1,0 +1,289 @@
+﻿@model GDTasarim.Web.Models.Personeller
+@{
+    ViewData["Title"] = $"{Model.Ad} {Model.Soyad} - Personel Detayı";
+    var sonPuantajlar = ViewBag.SonPuantajlar as List<GDTasarim.Web.Models.Puantajlar> ?? [];
+    var izinKayitlari = ViewBag.IzinKayitlari as List<GDTasarim.Web.Models.Puantajlar> ?? [];
+    var avansListesi = ViewBag.AvansListesi as List<GDTasarim.Web.Models.Avanslar> ?? [];
+    var primListesi = ViewBag.PrimListesi as List<GDTasarim.Web.Models.IsSonuPrimleri> ?? [];
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="fw-bold mb-0">@Model.Ad @Model.Soyad</h2>
+            <span class="text-muted">@(Model.Unvan?.UnvanAdi ?? "Ünvan Belirtilmemiş") • @(Model.AktifMi ? "Aktif Çalışan" : "Pasif / Ayrılmış")</span>
+        </div>
+        <a href="/Personeller/Index" class="btn btn-outline-secondary">Personel Listesine Dön</a>
+    </div>
+
+    @if (TempData["Hata"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Hata"]</div>
+    }
+    @if (TempData["Basari"] != null)
+    {
+        <div class="alert alert-success">@TempData["Basari"]</div>
+    }
+
+    <!-- Çalışma Özeti: Son 1 Hafta / Son 1 Ay / Son 1 Yıl -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Son 1 Hafta Çalışma</div>
+                    <h4 class="fw-bold mt-1 mb-0">@ViewBag.HaftalikPuantajSayisi Kayıt</h4>
+                    <small class="text-muted">Ek Mesai: @ViewBag.HaftalikFazlaMesai saat</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Son 1 Ay Çalışma</div>
+                    <h4 class="fw-bold mt-1 mb-0">@ViewBag.AylikPuantajSayisi Kayıt</h4>
+                    <small class="text-muted">Ek Mesai: @ViewBag.AylikFazlaMesai saat</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Son 1 Yıl Çalışma</div>
+                    <h4 class="fw-bold mt-1 mb-0">@ViewBag.YillikPuantajSayisi Kayıt</h4>
+                    <small class="text-muted">Ek Mesai: @ViewBag.YillikFazlaMesai saat</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Toplam Avans / Prim</div>
+                    <h5 class="fw-bold mt-1 mb-0">@(((decimal)(ViewBag.ToplamAvans ?? 0m)).ToString("N2")) ₺ Avans</h5>
+                    <small class="text-success">@(((decimal)(ViewBag.ToplamPrim ?? 0m)).ToString("N2")) ₺ Prim</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <!-- Özlük, Sağlık, Sigorta ve İzin Bilgileri Formu -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold mb-3">Özlük, Sağlık, Sigorta &amp; İzin Bilgileri</h5>
+                    <form action="/Personeller/BilgileriGuncelle" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="PersonelId" value="@Model.PersonelId" />
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label">Telefon</label>
+                                <input type="text" name="Telefon" class="form-control" value="@Model.Telefon" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Kan Grubu</label>
+                                <input type="text" name="KanGrubu" class="form-control" value="@Model.KanGrubu" placeholder="Örn: A Rh+" />
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label">Sağlık Durumu</label>
+                                <input type="text" name="SaglikDurumu" class="form-control" value="@Model.SaglikDurumu" placeholder="Kronik rahatsızlık / not" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Kullandığı İlaçlar</label>
+                                <input type="text" name="KullandigiIlaclar" class="form-control" value="@Model.KullandigiIlaclar" placeholder="Varsa ilaç adları" />
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label">Sigorta Bilgisi</label>
+                                <input type="text" name="SigortaBilgisi" class="form-control" value="@Model.SigortaBilgisi" placeholder="SGK / Tamamlayıcı / Poliçe" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">İzin Geçmişi / Son İzin Notu</label>
+                                <input type="text" name="SonIzinBilgisi" class="form-control" value="@Model.SonIzinBilgisi" placeholder="Örn: 12-16 Kasım yıllık izin" />
+                            </div>
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label">Adres</label>
+                            <textarea name="Adres" rows="2" class="form-control">@Model.Adres</textarea>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Günlük Yevmiye (₺)</label>
+                                <input type="number" step="0.01" name="GunlukYevmiye" class="form-control" value="@Model.GunlukYevmiye" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Saatlik Mesai (₺)</label>
+                                <input type="number" step="0.01" name="SaatlikMesaiUcreti" class="form-control" value="@Model.SaatlikMesaiUcreti" />
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" name="AktifMi" value="true" id="aktifMiCheck" @(Model.AktifMi ? "checked" : "") />
+                                    <label class="form-check-label" for="aktifMiCheck">Aktif Çalışan</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Bilgileri Kaydet</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- İzin Geçmişi, Avanslar ve Primler -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold mb-3">İzin Geçmişi (Puantaj Kayıtları)</h5>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Tarih</th>
+                                    <th>Durum</th>
+                                    <th>Açıklama</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (izinKayitlari.Any())
+                                {
+                                    foreach (var iz in izinKayitlari)
+                                    {
+                                        <tr>
+                                            <td>@iz.Tarih</td>
+                                            <td>@iz.CalismaDurumu</td>
+                                            <td>@(iz.Aciklama ?? "-")</td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted">Puantajda izin kaydı bulunmuyor.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold mb-3">Avans Geçmişi</h5>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Tarih</th>
+                                    <th>Tutar</th>
+                                    <th>Açıklama</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (avansListesi.Any())
+                                {
+                                    foreach (var av in avansListesi)
+                                    {
+                                        <tr>
+                                            <td>@av.Tarih</td>
+                                            <td>@av.Tutar.ToString("N2") ₺</td>
+                                            <td>@(av.Aciklama ?? "-")</td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted">Avans kaydı yok.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold mb-3">İş Sonu Primleri</h5>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Prim ID</th>
+                                    <th>Şantiye ID</th>
+                                    <th>Tutar</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (primListesi.Any())
+                                {
+                                    foreach (var pr in primListesi)
+                                    {
+                                        <tr>
+                                            <td>@pr.PrimId</td>
+                                            <td>@pr.SantiyeId</td>
+                                            <td>@pr.PrimTutari.ToString("N2") ₺</td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted">Prim kaydı yok.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Son Puantaj / Çalışma Kayıtları -->
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h5 class="card-title fw-bold mb-3">Son 30 Puantaj Kaydı</h5>
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tarih</th>
+                            <th>Şantiye ID</th>
+                            <th>Çalışma Durumu</th>
+                            <th>Fazla Mesai (Saat)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (sonPuantajlar.Any())
+                        {
+                            foreach (var p in sonPuantajlar)
+                            {
+                                <tr>
+                                    <td>@p.Tarih</td>
+                                    <td>@p.SantiyeId</td>
+                                    <td>@p.CalismaDurumu</td>
+                                    <td>@p.FazlaMesaiSaati</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center text-muted">Puantaj kaydı bulunmuyor.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

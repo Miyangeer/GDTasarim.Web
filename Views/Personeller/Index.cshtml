@@ -1,0 +1,188 @@
+﻿@model IEnumerable<GDTasarim.Web.Models.Personeller>
+@{
+    ViewData["Title"] = "Personel Yönetimi";
+    var unvanlar = ViewBag.Unvanlar as SelectList;
+}
+
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Personeller &amp; Ödeme Tercihleri</h3>
+    <p class="text-muted mb-0">TC, Yabancı Kimlik veya Pasaport bilgisiyle personel ekleyebilir, detay sayfasını açabilir ve ödeme periyodunu belirleyebilirsin</p>
+</div>
+
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success">@TempData["Basari"]</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="gd-card p-4">
+            <h5 class="fw-bold mb-3">Yeni Personel Ekle</h5>
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Ad</label>
+                        <input name="Ad" class="form-control" placeholder="Örn: Ahmet" required />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Soyad</label>
+                        <input name="Soyad" class="form-control" placeholder="Örn: Yılmaz" required />
+                    </div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-5">
+                        <label class="form-label fw-semibold">Kimlik Türü</label>
+                        <select name="KimlikTuru" class="form-select">
+                            <option value="TC">TC Kimlik</option>
+                            <option value="YabanciKimlik">Yabancı Kimlik</option>
+                            <option value="Pasaport">Pasaport</option>
+                        </select>
+                    </div>
+                    <div class="col-7">
+                        <label class="form-label fw-semibold">Kimlik / Pasaport No</label>
+                        <input name="KimlikNo" class="form-control" placeholder="Kimlik veya pasaport no" required />
+                    </div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Uyruk</label>
+                        <input name="Uyruk" class="form-control" placeholder="Örn: TC" value="TC" required />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Telefon</label>
+                        <input name="Telefon" class="form-control" placeholder="05xx..." />
+                    </div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Kan Grubu</label>
+                        <input name="KanGrubu" class="form-control" placeholder="Örn: A Rh+" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Sigorta Bilgisi</label>
+                        <input name="SigortaBilgisi" class="form-control" placeholder="SGK / Poliçe" />
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Sağlık Durumu</label>
+                    <input name="SaglikDurumu" class="form-control" placeholder="Varsa sağlık notu" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Kullandığı İlaçlar</label>
+                    <input name="KullandigiIlaclar" class="form-control" placeholder="Varsa ilaç adları" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">İzin Geçmişi / Son İzin Notu</label>
+                    <input name="SonIzinBilgisi" class="form-control" placeholder="Örn: 12-16 Kasım yıllık izin" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Adres</label>
+                    <textarea name="Adres" rows="2" class="form-control" placeholder="Açık adres"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Ünvan</label>
+                    <select name="UnvanId" class="form-select" asp-items="unvanlar" required>
+                        <option value="">-- Ünvan Seçin --</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Pozisyon Detayı</label>
+                    <input name="PozisyonDetay" class="form-control" placeholder="Opsiyonel görev notu" />
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Günlük Yevmiye (₺)</label>
+                        <input name="GunlukYevmiye" type="number" step="0.01" class="form-control" placeholder="Boşsa ünvandan alır" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Saatlik Mesai (₺)</label>
+                        <input name="SaatlikMesaiUcreti" type="number" step="0.01" class="form-control" placeholder="Boşsa ünvandan alır" />
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">İşe Giriş Tarihi</label>
+                    <input name="IseGirisTarihi" type="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Dönem Yılı</label>
+                        <input name="Yil" type="number" class="form-control" value="@DateTime.Today.Year" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Dönem Ayı</label>
+                        <input name="Ay" type="number" min="1" max="12" class="form-control" value="@DateTime.Today.Month" />
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Bu Ayki Ödeme Tercihi</label>
+                    <select name="OdemePeriyodu" class="form-select">
+                        <option value="Aylik">Aylık</option>
+                        <option value="IkiHaftalik">İki Haftalık</option>
+                        <option value="Haftalik">Haftalık</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 rounded-3">Personeli Kaydet</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="gd-card p-4">
+            <h5 class="fw-bold mb-3">Kayıtlı Personeller</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Ad Soyad</th>
+                            <th>Kimlik / Uyruk</th>
+                            <th>Ünvan</th>
+                            <th>Yevmiye / Mesai</th>
+                            <th>İşe Giriş</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="6" class="text-center text-muted py-4">Henüz personel kaydı yok.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var p in Model)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">
+                                        <a href="/Personeller/Detay/@p.PersonelId" class="text-decoration-none">@p.Ad @p.Soyad</a>
+                                    </td>
+                                    <td>
+                                        <span class="badge gd-badge-soft">@p.KimlikTuru</span>
+                                        <span class="small ms-1">@p.KimlikNo</span>
+                                        <div class="small text-muted">@p.Uyruk</div>
+                                    </td>
+                                    <td>@(p.Unvan?.UnvanAdi ?? "-")</td>
+                                    <td>
+                                        <div>@p.GunlukYevmiye.ToString("N2") ₺/gün</div>
+                                        <div class="small text-muted">@p.SaatlikMesaiUcreti.ToString("N2") ₺/saat</div>
+                                    </td>
+                                    <td>@p.IseGirisTarihi.ToString("dd.MM.yyyy")</td>
+                                    <td class="text-end">
+                                        <a href="/Personeller/Detay/@p.PersonelId" class="btn btn-sm btn-outline-primary me-1">Detay</a>
+                                        <form asp-action="Delete" asp-route-id="@p.PersonelId" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

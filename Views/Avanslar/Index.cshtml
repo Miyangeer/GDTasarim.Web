@@ -1,0 +1,104 @@
+﻿@model IEnumerable<GDTasarim.Web.Models.Avanslar>
+@{
+    ViewData["Title"] = "Avans Yönetimi";
+    var personelAdSozlugu = ViewBag.PersonelAdSozlugu as Dictionary<int, string> ?? [];
+}
+
+<div class="container py-4">
+    <h2 class="fw-bold mb-1">Personel Avans Takibi</h2>
+    <p class="text-muted mb-4">Verilen avansları kaydedebilir ve veritabanı tetikleyicisinin %50 kazanç sınırı kontrolünü test edebilirsin.</p>
+
+    @if (TempData["Hata"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Hata"]</div>
+    }
+    @if (TempData["Basari"] != null)
+    {
+        <div class="alert alert-success">@TempData["Basari"]</div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold mb-3">Yeni Avans Ver</h5>
+                    <form action="/Avanslar/Kaydet" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label">Personel</label>
+                            <select name="PersonelId" asp-items="ViewBag.Personeller" class="form-select" required></select>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Tarih</label>
+                                <input type="date" name="Tarih" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Tutar (₺)</label>
+                                <input type="text" name="Tutar" class="form-control" placeholder="15000" required />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Açıklama</label>
+                            <input type="text" name="Aciklama" class="form-control" placeholder="Opsiyonel avans notu" />
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Avansı Kaydet</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold mb-3">Kayıtlı Avanslar</h5>
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Tarih</th>
+                                    <th>Personel</th>
+                                    <th>Tutar</th>
+                                    <th>Açıklama</th>
+                                    <th>İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model != null && Model.Any())
+                                {
+                                    foreach (var a in Model)
+                                    {
+                                        var adSoyad = personelAdSozlugu.TryGetValue(a.PersonelId, out var ad) ? ad : $"Personel #{a.PersonelId}";
+                                        <tr>
+                                            <td>@a.Tarih</td>
+                                            <td>@adSoyad</td>
+                                            <td>@a.Tutar.ToString("N2") ₺</td>
+                                            <td>@(a.Aciklama ?? "-")</td>
+                                            <td>
+                                                <form action="/Avanslar/Sil" method="post" class="d-inline" onsubmit="return confirm('Bu avans kaydı silinsin mi?');">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@a.AvansId" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">Henüz avans kaydı yok.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

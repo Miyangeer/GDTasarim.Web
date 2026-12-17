@@ -1,0 +1,57 @@
+﻿@model GDTasarim.Web.Models.User
+@{
+    ViewData["Title"] = "Yetkili Hesap Ekle";
+    var roller = ViewBag.YetkiliRoller as string[] ?? new[] { "Şirket Sahibi", "İnsan Kaynakları", "Muhasebe" };
+    bool ilkKurulumMu = ViewBag.IlkKurulumMu ?? false;
+}
+
+<div class="row justify-content-center my-4">
+    <div class="col-md-7 col-lg-6">
+        <div class="gd-card p-4 p-md-5">
+            <div class="text-center mb-4">
+                <h4 class="fw-bold mb-1">@(ilkKurulumMu ? "İlk Yetkili Hesabını Oluştur" : "Yeni Yetkili Hesap Ekle")</h4>
+                <p class="text-muted small mb-0">
+                    Yalnızca <strong>Şirket Sahibi</strong>, <strong>İnsan Kaynakları</strong> ve <strong>Muhasebe</strong> rolleri tanımlanabilir.
+                </p>
+            </div>
+
+            <form asp-action="KullaniciEkle" method="post">
+                @Html.AntiForgeryToken()
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Ad Soyad *</label>
+                        <input asp-for="FullName" class="form-control rounded-3" placeholder="Ad Soyad" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Yetki Rolü *</label>
+                        <select asp-for="UserRole" class="form-select rounded-3" required>
+                            <option value="">-- Rol Seçin --</option>
+                            @foreach (var rol in roller)
+                            {
+                                <option value="@rol">@rol</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">E-posta *</label>
+                        <input asp-for="Email" type="email" class="form-control rounded-3" placeholder="ornek@eposta.com" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Şifre *</label>
+                        <input asp-for="Password" type="password" class="form-control rounded-3" placeholder="Şifre belirleyin" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Telefon</label>
+                        <input asp-for="Phone" class="form-control rounded-3" placeholder="05xx xxx xx xx" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Şehir</label>
+                        <input asp-for="City" class="form-control rounded-3" placeholder="Şehir" />
+                    </div>
+                </div>
+
+                <button type="submit" class="btn gd-btn-primary w-100 rounded-3 py-2 mt-4">Hesabı Kaydet</button>
+            </form>
+        </div>
+    </div>
+</div>

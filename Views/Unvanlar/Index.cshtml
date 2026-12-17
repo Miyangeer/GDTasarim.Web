@@ -1,0 +1,159 @@
+﻿@model IEnumerable<GDTasarim.Web.Models.Unvanlar>
+@{
+    ViewData["Title"] = "Ünvan Yönetimi";
+}
+
+<div class="container py-4">
+    <div class="mb-4">
+        <h2 class="fw-bold mb-1">Ünvanlar &amp; Yevmiye Tarifeleri</h2>
+        <p class="text-muted small mb-0">
+            Varsayılan günlük yevmiye, saatlik mesai ücreti ve aktif/pasif durumunu buradan yönetebilirsin.
+        </p>
+    </div>
+
+    @if (TempData["Basari"] != null)
+    {
+        <div class="alert alert-success py-2 small">@TempData["Basari"]</div>
+    }
+    @if (TempData["Hata"] != null)
+    {
+        <div class="alert alert-danger py-2 small">@TempData["Hata"]</div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3">Yeni Ünvan Ekle</h5>
+
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Ünvan Adı</label>
+                            <input type="text" name="UnvanAdi" class="form-control" placeholder="Örn: Forman, Kalıpçı, İnsan Kaynakları" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Varsayılan Günlük Yevmiye (₺)</label>
+                            <input type="number" step="0.01" name="VarsayilanGunlukYevmiye" class="form-control" value="1500.00" required />
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold small">Saatlik Mesai Ücreti (₺)</label>
+                            <input type="number" step="0.01" name="SaatlikMesaiUcreti" class="form-control" value="250.00" required />
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Kaydet</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3">Kayıtlı Ünvanlar</h5>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Ünvan</th>
+                                    <th>Günlük Yevmiye</th>
+                                    <th>Saatlik Mesai</th>
+                                    <th>Durum</th>
+                                    <th class="text-end">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model != null && Model.Any())
+                                {
+                                    foreach (var u in Model)
+                                    {
+                                        var modalId = $"duzenleModal_{u.UnvanId}";
+                                        <tr>
+                                            <td class="fw-semibold">@u.UnvanAdi</td>
+                                            <td>@u.VarsayilanGunlukYevmiye.ToString("N2") ₺</td>
+                                            <td class="text-primary fw-semibold">@u.SaatlikMesaiUcreti.ToString("N2") ₺/saat</td>
+                                            <td>
+                                                @if (u.AktifMi)
+                                                {
+                                                    <span class="badge bg-success-subtle text-success border border-success-subtle">Aktif</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Pasif</span>
+                                                }
+                                            </td>
+                                            <td class="text-end">
+                                                <div class="d-inline-flex gap-1">
+                                                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#@modalId">
+                                                        Düzenle
+                                                    </button>
+
+                                                    <form asp-action="DurumDegistir" method="post" class="d-inline">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@u.UnvanId" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                                            @(u.AktifMi ? "Pasif Yap" : "Aktif Yap")
+                                                        </button>
+                                                    </form>
+
+                                                    <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Bu ünvanı silmek istediğine emin misin?');">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@u.UnvanId" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                                    </form>
+                                                </div>
+
+                                                <div class="modal fade text-start" id="@modalId" tabindex="-1" aria-hidden="true">
+                                                    <div class="modal-dialog">
+                                                        <div class="modal-content">
+                                                            <form asp-action="Guncelle" method="post">
+                                                                @Html.AntiForgeryToken()
+                                                                <input type="hidden" name="id" value="@u.UnvanId" />
+                                                                <div class="modal-header">
+                                                                    <h5 class="modal-title fw-bold">Ünvan Düzenle</h5>
+                                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                                </div>
+                                                                <div class="modal-body">
+                                                                    <div class="mb-3">
+                                                                        <label class="form-label small fw-semibold">Ünvan Adı</label>
+                                                                        <input type="text" name="unvanAdi" class="form-control" value="@u.UnvanAdi" required />
+                                                                    </div>
+                                                                    <div class="mb-3">
+                                                                        <label class="form-label small fw-semibold">Varsayılan Günlük Yevmiye (₺)</label>
+                                                                        <input type="number" step="0.01" name="varsayilanGunlukYevmiye" class="form-control" value="@u.VarsayilanGunlukYevmiye.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+                                                                    </div>
+                                                                    <div class="mb-0">
+                                                                        <label class="form-label small fw-semibold">Saatlik Mesai Ücreti (₺)</label>
+                                                                        <input type="number" step="0.01" name="saatlikMesaiUcreti" class="form-control" value="@u.SaatlikMesaiUcreti.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+                                                                    </div>
+                                                                </div>
+                                                                <div class="modal-footer">
+                                                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                                                                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                                                                </div>
+                                                            </form>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">Henüz kayıtlı ünvan bulunmuyor.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

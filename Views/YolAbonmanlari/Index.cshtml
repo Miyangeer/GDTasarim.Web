@@ -1,0 +1,184 @@
+﻿@model IEnumerable<GDTasarim.Web.Models.YolAbonmanlari>
+@{
+    ViewData["Title"] = "Yol Abonmanları";
+    var durumSozlugu = ViewBag.DurumSozlugu as Dictionary<int, string> ?? [];
+    int varsayilanYil = ViewBag.VarsayilanYil is int y ? y : DateTime.Today.Year;
+    int varsayilanAy = ViewBag.VarsayilanAy is int a ? a : DateTime.Today.Month;
+    string varsayilanTarih = ViewBag.VarsayilanTarih as string ?? DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+<div class="container py-4">
+    <div class="mb-4">
+        <h2 class="fw-bold mb-1">Aylık Yol Abonmanı &amp; Ulaşım Desteği</h2>
+        <p class="text-muted small mb-0">
+            Personellerin aylık abonman tipini, tutarını, bitiş yaklaşma uyarılarını ve temin durumunu buradan takip edebilirsin.
+        </p>
+    </div>
+
+    @if (TempData["Basari"] != null)
+    {
+        <div class="alert alert-success py-2 small">@TempData["Basari"]</div>
+    }
+    @if (TempData["Hata"] != null)
+    {
+        <div class="alert alert-danger py-2 small">@TempData["Hata"]</div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3">Yeni Abonman Kaydı</h5>
+
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Personel</label>
+                            <select name="PersonelId" asp-items="ViewBag.Personeller" class="form-select" required>
+                                <option value="">-- Personel Seçin --</option>
+                            </select>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold small">Yıl</label>
+                                <input type="number" name="Yil" class="form-control" value="@varsayilanYil" min="2020" max="2035" required />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold small">Ay</label>
+                                <select name="Ay" class="form-select" required>
+                                    @for (int ayNo = 1; ayNo <= 12; ayNo++)
+                                    {
+                                        if (ayNo == varsayilanAy)
+                                        {
+                                            <option value="@ayNo" selected>@ayNo. Ay</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@ayNo">@ayNo. Ay</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Abonman Tipi</label>
+                            <input type="text" name="AbonmanTipi" class="form-control" placeholder="Örn: Tam Kart, Öğrenci/İndirimli, Servis" required />
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold small">Tutar (₺)</label>
+                                <input type="number" step="0.01" name="Tutar" class="form-control" value="0.00" required />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold small">Temin Tarihi</label>
+                                <input type="date" name="TeminTarihi" class="form-control" value="@varsayilanTarih" />
+                            </div>
+                        </div>
+
+                        <div class="form-check mb-4">
+                            <input class="form-check-input" type="checkbox" name="TeminEdildiMi" value="true" id="teminEdildiCheck" checked />
+                            <label class="form-check-label small fw-semibold" for="teminEdildiCheck">
+                                Temin Edildi Mi?
+                            </label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Abonmanı Kaydet</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h5 class="fw-bold mb-0">Kayıtlı Yol Abonmanları</h5>
+                        <div class="d-flex flex-wrap gap-1 small">
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">Temin Edildi</span>
+                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Bekliyor</span>
+                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Bitmek Üzere</span>
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Süresi Bitti</span>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Personel</th>
+                                    <th>Dönem</th>
+                                    <th>Tip / Tutar</th>
+                                    <th>Durum</th>
+                                    <th class="text-end">İşlemler</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model != null && Model.Any())
+                                {
+                                    foreach (var item in Model)
+                                    {
+                                        string durum = durumSozlugu.TryGetValue(item.AbonmanId, out var d)
+                                        ? d
+                                        : (item.TeminEdildiMi ? "Temin Edildi" : "Bekliyor");
+
+                                        string rozetSinifi = durum switch
+                                        {
+                                            "Temin Edildi" => "bg-success-subtle text-success border border-success-subtle",
+                                            "Bitmek Üzere" => "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
+                                            "Süresi Bitti" => "bg-danger-subtle text-danger border border-danger-subtle",
+                                            _ => "bg-secondary-subtle text-secondary border border-secondary-subtle"
+                                        };
+
+                                        <tr>
+                                            <td class="fw-semibold">
+                                                @(item.Personel != null ? $"{item.Personel.Ad} {item.Personel.Soyad}" : $"Personel #{item.PersonelId}")
+                                            </td>
+                                            <td>
+                                                <div class="fw-semibold">@item.Ay.ToString("00") / @item.Yil</div>
+                                                <div class="text-muted small">
+                                                    @(item.TeminTarihi != default ? item.TeminTarihi.ToString("dd.MM.yyyy") : "-")
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div>@item.AbonmanTipi</div>
+                                                <div class="text-muted small">@item.Tutar.ToString("N2") ₺</div>
+                                            </td>
+                                            <td>
+                                                <span class="badge @rozetSinifi">@durum</span>
+                                            </td>
+                                            <td class="text-end">
+                                                <div class="d-inline-flex gap-1">
+                                                    <form asp-action="DurumDegistir" method="post" class="d-inline">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@item.AbonmanId" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Durum Değiştir</button>
+                                                    </form>
+
+                                                    <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Bu abonman kaydını silmek istediğine emin misin?');">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@item.AbonmanId" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">Henüz kayıtlı yol abonmanı bulunmuyor.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

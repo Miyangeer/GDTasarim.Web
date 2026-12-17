@@ -1,0 +1,147 @@
+﻿@model IEnumerable<GDTasarim.Web.Models.User>
+@{
+    ViewData["Title"] = "Kullanıcı Yönetimi";
+    var roller = ViewBag.Roller as string[] ?? Array.Empty<string>();
+    var pasifIdler = ViewBag.PasifIdler as HashSet<int> ?? [];
+    bool ilkKurulumMu = ViewBag.IlkKurulumMu is bool b && b;
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">Kullanıcı ve Yetki Yönetimi</h3>
+            <p class="text-muted small mb-0">
+                Yetkili kullanıcı ekleyebilir, şifre sıfırlayabilir ve erişim durumunu yönetebilirsin.
+            </p>
+        </div>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-sm">Ana Sayfa</a>
+    </div>
+
+    @if (TempData["Basari"] != null)
+    {
+        <div class="alert alert-success py-2 small">@TempData["Basari"]</div>
+    }
+    @if (TempData["Hata"] != null)
+    {
+        <div class="alert alert-danger py-2 small">@TempData["Hata"]</div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3">+ Yetkili Ekle</h5>
+
+                    <form asp-controller="Hesap" asp-action="KullaniciEkle" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Ad Soyad</label>
+                            <input type="text" name="FullName" class="form-control" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">E-posta</label>
+                            <input type="email" name="Email" class="form-control" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Şifre</label>
+                            <input type="password" name="Password" class="form-control" minlength="6" required />
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold small">Rol</label>
+                            <select name="UserRole" class="form-select" required>
+                                <option value="">Rol seçin...</option>
+                                @foreach (var rol in roller)
+                                {
+                                    <option value="@rol">@rol</option>
+                                }
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            @(ilkKurulumMu ? "İlk Yetkili Hesabı Oluştur" : "Yetkili Ekle")
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3">Kayıtlı Yetkililer</h5>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Ad Soyad</th>
+                                    <th>E-posta</th>
+                                    <th>Rol</th>
+                                    <th>Durum</th>
+                                    <th>Şifre Sıfırla</th>
+                                    <th class="text-end">Yetki</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model != null && Model.Any())
+                                {
+                                    foreach (var k in Model)
+                                    {
+                                        bool aktifMi = !pasifIdler.Contains(k.UserId);
+                                        <tr>
+                                            <td class="fw-semibold">@k.FullName</td>
+                                            <td class="small">@k.Email</td>
+                                            <td><span class="badge bg-secondary">@k.UserRole</span></td>
+                                            <td>
+                                                @if (aktifMi)
+                                                {
+                                                    <span class="badge bg-success">Aktif</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-danger">Pasif</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <form asp-controller="Hesap" asp-action="SifreSifirla" method="post" class="d-inline-flex gap-1 align-items-center">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@k.UserId" />
+                                                    <input type="password" name="yeniSifre" class="form-control form-control-sm" style="width: 115px;" placeholder="Yeni şifre" minlength="6" required />
+                                                    <button type="submit" class="btn btn-sm btn-outline-warning">Sıfırla</button>
+                                                </form>
+                                            </td>
+                                            <td class="text-end">
+                                                <form asp-controller="Hesap" asp-action="YetkiDurumDegistir" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@k.UserId" />
+                                                    @if (aktifMi)
+                                                    {
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger">Kapat</button>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button type="submit" class="btn btn-sm btn-outline-success">Aktif Et</button>
+                                                    }
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-4">Henüz kayıtlı kullanıcı bulunmuyor.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

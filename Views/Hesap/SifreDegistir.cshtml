@@ -1,0 +1,41 @@
+﻿@{
+    ViewData["Title"] = "Şifre Değiştir";
+}
+
+<div class="container py-4" style="max-width: 520px;">
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <h4 class="fw-bold mb-1">Şifre Değiştir</h4>
+            <p class="text-muted small mb-4">Mevcut şifrenizi doğrulayarak yeni bir şifre belirleyin.</p>
+
+            @if (TempData["Hata"] != null)
+            {
+                <div class="alert alert-danger py-2 small">@TempData["Hata"]</div>
+            }
+
+            <form asp-controller="Hesap" asp-action="SifreDegistir" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Mevcut Şifre</label>
+                    <input type="password" name="mevcutSifre" class="form-control" required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Yeni Şifre (en az 6 karakter)</label>
+                    <input type="password" name="yeniSifre" class="form-control" minlength="6" required />
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold small">Yeni Şifre (Tekrar)</label>
+                    <input type="password" name="yeniSifreTekrar" class="form-control" minlength="6" required />
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                    <button type="submit" class="btn btn-primary px-4">Şifreyi Güncelle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

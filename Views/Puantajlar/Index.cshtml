@@ -1,0 +1,126 @@
+﻿@model IEnumerable<GDTasarim.Web.Models.Puantajlar>
+@{
+    ViewData["Title"] = "Puantaj Yönetimi";
+    var personeller = ViewBag.Personeller as SelectList;
+    var santiyeler = ViewBag.Santiyeler as SelectList;
+}
+
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Günlük Puantaj, Fazla Mesai &amp; Yemek Kayıtları</h3>
+    <p class="text-muted mb-0">Şantiye bazlı günlük çalışma durumunu, mesai saatini ve yemek ücretini buradan girebilirsin</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="gd-card p-4">
+            <h5 class="fw-bold mb-3">Yeni Puantaj Ekle</h5>
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Personel</label>
+                    <select name="PersonelId" class="form-select" asp-items="personeller" required>
+                        <option value="">-- Personel Seçin --</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Şantiye</label>
+                    <select name="SantiyeId" class="form-select" asp-items="santiyeler" required>
+                        <option value="">-- Şantiye Seçin --</option>
+                    </select>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Tarih</label>
+                        <input name="Tarih" type="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Çalışma Durumu</label>
+                        <select name="CalismaDurumu" class="form-select" required>
+                            <option value="TamGun">Tam Gün</option>
+                            <option value="YarimGun">Yarım Gün</option>
+                            <option value="Izinli">İzinli</option>
+                            <option value="Raporlu">Raporlu</option>
+                            <option value="Gelmedi">Gelmedi</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Fazla Mesai (Saat)</label>
+                        <input name="FazlaMesaiSaati" type="number" step="0.5" class="form-control" value="0" required />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Günlük Yemek (₺)</label>
+                        <input name="GunlukYemekUcreti" type="number" step="0.01" class="form-control" value="0" />
+                    </div>
+                </div>
+                <div class="form-check mb-3">
+                    <input name="YemekVerildiMi" type="checkbox" value="true" class="form-check-input" id="yemekCheck" checked />
+                    <label class="form-check-label fw-semibold" for="yemekCheck">Yemek Verildi Mi?</label>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Açıklama</label>
+                    <input name="Aciklama" class="form-control" placeholder="Opsiyonel not" />
+                </div>
+                <button type="submit" class="btn btn-primary w-100 rounded-3">Puantajı Kaydet</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="gd-card p-4">
+            <h5 class="fw-bold mb-3">Puantaj Kayıtları</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tarih</th>
+                            <th>Personel</th>
+                            <th>Şantiye</th>
+                            <th>Durum / Mesai</th>
+                            <th>Yemek</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="6" class="text-center text-muted py-4">Henüz puantaj kaydı yok.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var p in Model)
+                            {
+                                <tr>
+                                    <td>@p.Tarih.ToString("dd.MM.yyyy")</td>
+                                    <td class="fw-semibold">@(p.Personel != null ? $"{p.Personel.Ad} {p.Personel.Soyad}" : "-")</td>
+                                    <td>@(p.Santiye?.SantiyeAdi ?? "-")</td>
+                                    <td>
+                                        <span class="badge gd-badge-soft">@p.CalismaDurumu</span>
+                                        <div class="small text-muted">Mesai: @p.FazlaMesaiSaati saat</div>
+                                    </td>
+                                    <td>
+                                        @if (p.YemekVerildiMi)
+                                        {
+                                            <span class="text-success fw-semibold">@p.GunlukYemekUcreti.ToString("N2") ₺</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">Verilmedi</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <form asp-action="Delete" asp-route-id="@p.PuantajId" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
