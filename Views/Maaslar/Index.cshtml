@@ -1,119 +1,177 @@
 ﻿@model IEnumerable<GDTasarim.Web.Models.MaasOdemeleri>
 @{
     ViewData["Title"] = "Maaş Ödemeleri & İş Sonu Primleri";
+
     var personelAdSozlugu = ViewBag.PersonelAdSozlugu as Dictionary<int, string> ?? [];
+    var santiyeAdSozlugu = ViewBag.SantiyeAdSozlugu as Dictionary<int, string> ?? [];
+    var primler = ViewBag.IsSonuPrimleri as IEnumerable<GDTasarim.Web.Models.IsSonuPrimleri> ?? [];
 }
 
-<div class="container py-4">
-    <h2 class="fw-bold mb-1">Maaş Ödemeleri &amp; İş Sonu Primleri</h2>
-    <p class="text-muted mb-4">Saklı yordamları (SP) tetikleyebilir, hesaplanan dönem maaşlarını ve şantiye primlerini takip edebilirsin.</p>
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Maaş Ödemeleri &amp; İş Sonu Primleri</h3>
+    <p class="text-muted mb-0">Saklı yordamları (SP) tetikleyebilir, hesaplanan dönem maaşlarını ve şantiye primlerini takip edebilirsin.</p>
+</div>
 
-    @if (TempData["Hata"] != null)
-    {
-        <div class="alert alert-danger">@TempData["Hata"]</div>
-    }
-    @if (TempData["Basari"] != null)
-    {
-        <div class="alert alert-success">@TempData["Basari"]</div>
-    }
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Basari"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
 
-    <div class="row g-4 mb-4">
-        <div class="col-lg-6">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <h5 class="card-title fw-bold mb-3">Dönem Maaşı Hesapla (Stored Procedure)</h5>
-                    <form action="/Maaslar/MaasHesaplaSp" method="post">
-                        @Html.AntiForgeryToken()
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Hata"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
 
-                        <div class="mb-3">
-                            <label class="form-label">Personel</label>
-                            <select name="personelId" asp-items="ViewBag.Personeller" class="form-select" required></select>
-                        </div>
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="gd-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Dönem Maaşı Hesapla (Stored Procedure)</h5>
+            <form asp-action="MaasHesaplaSp" method="post">
+                @Html.AntiForgeryToken()
 
-                        <div class="row g-2 mb-3">
-                            <div class="col-md-4">
-                                <label class="form-label">Başlangıç</label>
-                                <input type="date" name="baslangic" class="form-control" value="@DateTime.Today.AddDays(-15).ToString("yyyy-MM-dd")" required />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">Bitiş</label>
-                                <input type="date" name="bitis" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">Periyot</label>
-                                <select name="periyot" class="form-select">
-                                    <option value="Aylik" selected>Aylık</option>
-                                    <option value="Haftalik">Haftalık</option>
-                                    <option value="Yevmiye">Yevmiye</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary w-100">Maaş Hesaplama SP Çalıştır</button>
-                    </form>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Personel</label>
+                    <select name="personelId" asp-items="ViewBag.Personeller" class="form-select" required></select>
                 </div>
-            </div>
-        </div>
 
-        <div class="col-lg-6">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <h5 class="card-title fw-bold mb-3">Şantiye İş Sonu Primi Dağıt (Stored Procedure)</h5>
-                    <form action="/Maaslar/PrimDagitSp" method="post">
-                        @Html.AntiForgeryToken()
-
-                        <div class="mb-3">
-                            <label class="form-label">Tamamlanan / Hedef Şantiye</label>
-                            <select name="santiyeId" asp-items="ViewBag.Santiyeler" class="form-select" required>
-                                <option value="">-- Şantiye Seçin --</option>
-                            </select>
-                        </div>
-
-                        <p class="text-muted small mb-4">
-                            Şantiyenin kâr ve prim dağıtım oranına göre çalışanların gün eşdeğeri üzerinden prim kayıtları oluşturulur.
-                        </p>
-
-                        <button type="submit" class="btn btn-success w-100">Prim Dağıtım SP Çalıştır</button>
-                    </form>
+                <div class="row g-2 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Başlangıç</label>
+                        <input name="baslangic" type="date" class="form-control" value="@DateTime.Today.AddDays(-15).ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Bitiş</label>
+                        <input name="bitis" type="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Periyot</label>
+                        <select name="periyot" class="form-select">
+                            <option value="Aylik" selected>Aylık</option>
+                            <option value="Haftalik">Haftalık</option>
+                            <option value="Gunluk">Günlük</option>
+                        </select>
+                    </div>
                 </div>
-            </div>
+
+                <button type="submit" class="btn btn-primary w-100 rounded-3">Maaş Hesaplama SP Çalıştır</button>
+            </form>
         </div>
     </div>
 
-    <div class="card shadow-sm">
-        <div class="card-body">
-            <h5 class="card-title fw-bold mb-3">Maaş Ödeme Kayıtları</h5>
-            <div class="table-responsive">
-                <table class="table table-bordered align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Ödeme ID</th>
-                            <th>Personel</th>
-                            <th>Durum</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model != null && Model.Any())
-                        {
-                            foreach (var m in Model)
-                            {
-                                var adSoyad = personelAdSozlugu.TryGetValue(m.PersonelId, out var ad) ? ad : $"Personel #{m.PersonelId}";
-                                <tr>
-                                    <td>@m.OdemeId</td>
-                                    <td>@adSoyad</td>
-                                    <td><span class="badge bg-success">Kayıtlı</span></td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr>
-                                <td colspan="3" class="text-center text-muted py-4">Henüz maaş ödeme kaydı yok.</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+    <div class="col-lg-6">
+        <div class="gd-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Şantiye İş Sonu Primi Dağıt (Stored Procedure)</h5>
+            <form asp-action="PrimDagitSp" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Tamamlanan / Hedef Şantiye</label>
+                    <select name="santiyeId" asp-items="ViewBag.Santiyeler" class="form-select" required></select>
+                </div>
+
+                <p class="text-muted small mb-4">
+                    Şantiyenin kâr ve prim dağıtım oranına göre çalışanların gün eşdeğeri üzerinden prim kayıtları oluşturulur.
+                </p>
+
+                <button type="submit" class="btn btn-success w-100 rounded-3">Prim Dağıtım SP Çalıştır</button>
+            </form>
         </div>
+    </div>
+</div>
+
+<div class="gd-card p-4 mb-4">
+    <h5 class="fw-bold mb-3">Maaş Ödeme Kayıtları</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Çalışan</th>
+                    <th>Dönem</th>
+                    <th>Periyot</th>
+                    <th class="text-end">Yevmiye</th>
+                    <th class="text-end">Mesai</th>
+                    <th class="text-end">Yemek</th>
+                    <th class="text-end">Prim</th>
+                    <th class="text-end">Kesilen Avans</th>
+                    <th class="text-end">Net Ödenecek</th>
+                    <th>Durum</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="10" class="text-center text-muted py-4">Henüz maaş ödeme kaydı yok.</td></tr>
+                }
+                else
+                {
+                    @foreach (var m in Model)
+                    {
+                        var personelAd = personelAdSozlugu.TryGetValue(m.PersonelId, out var ad) ? ad : $"Personel #{m.PersonelId}";
+                        var durumMetin = m.OdendiMi ? "Ödendi" : "Kayıtlı";
+                        var durumClass = m.OdendiMi ? "bg-primary" : "bg-success";
+
+                        <tr>
+                            <td class="fw-semibold">@personelAd</td>
+                            <td>@m.DonemBaslangic.ToString("dd.MM.yyyy") - @m.DonemBitis.ToString("dd.MM.yyyy")</td>
+                            <td>@m.OdemePeriyodu</td>
+                            <td class="text-end">@m.YevmiyeToplami.ToString("N2") ₺</td>
+                            <td class="text-end">@m.MesaiToplami.ToString("N2") ₺</td>
+                            <td class="text-end">@m.YemekToplami.ToString("N2") ₺</td>
+                            <td class="text-end">@m.PrimToplami.ToString("N2") ₺</td>
+                            <td class="text-end">@m.KesilenAvansToplami.ToString("N2") ₺</td>
+                            <td class="text-end fw-semibold">@m.NetOdenecekTutar.ToString("N2") ₺</td>
+                            <td><span class="badge @durumClass">@durumMetin</span></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="gd-card p-4">
+    <h5 class="fw-bold mb-3">İş Sonu Prim Kayıtları</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Şantiye</th>
+                    <th>Çalışan</th>
+                    <th class="text-end">Gün Eşdeğeri</th>
+                    <th class="text-end">Prim Tutarı</th>
+                    <th>Durum</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!primler.Any())
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">Henüz iş sonu prim kaydı yok.</td></tr>
+                }
+                else
+                {
+                    @foreach (var p in primler)
+                    {
+                        var santiyeAd = santiyeAdSozlugu.TryGetValue(p.SantiyeId, out var sAd) ? sAd : "Şantiye";
+                        var personelAd = personelAdSozlugu.TryGetValue(p.PersonelId, out var pAd) ? pAd : "Çalışan";
+                        var durumMetin = p.OdendiMi ? "Ödendi" : "Kayıtlı";
+                        var durumClass = p.OdendiMi ? "bg-primary" : "bg-success";
+
+                        <tr>
+                            <td class="fw-semibold">@santiyeAd</td>
+                            <td>@pAd</td>
+                            <td class="text-end">@p.CalisilanGunEsdegeri.ToString("N2")</td>
+                            <td class="text-end fw-semibold">@p.PrimTutari.ToString("N2") ₺</td>
+                            <td><span class="badge @durumClass">@durumMetin</span></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
     </div>
 </div>

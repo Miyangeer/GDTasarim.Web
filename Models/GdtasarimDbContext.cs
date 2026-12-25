@@ -202,7 +202,7 @@ public partial class GdtasarimDbContext : DbContext
             entity.Property(e => e.Konum).HasMaxLength(200);
             entity.Property(e => e.PrimDagitimOrani)
                 .HasDefaultValue(1000m)
-                .HasColumnType("decimal(5, 2)");
+                .HasColumnType("decimal(18, 2)");
             entity.Property(e => e.SantiyeAdi).HasMaxLength(150);
             entity.Property(e => e.SantiyeSefi).HasMaxLength(120);
             entity.Property(e => e.ToplamProjeKari).HasColumnType("decimal(18, 2)");
@@ -288,7 +288,7 @@ public partial class GdtasarimDbContext : DbContext
 
             entity.Property(e => e.Durum).HasMaxLength(20);
             entity.Property(e => e.Konum).HasMaxLength(200);
-            entity.Property(e => e.PrimDagitimOrani).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.PrimDagitimOrani).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.PrimHavuzu).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.SantiyeAdi).HasMaxLength(150);
             entity.Property(e => e.SantiyeId).HasColumnName("SantiyeID");

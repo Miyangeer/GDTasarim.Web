@@ -13,6 +13,17 @@ namespace GDTasarim.Web.Controllers
             return HesapController.ModülYetkisiVarMi(HttpContext, "Muhasebe");
         }
 
+        private static string NormalizeDurum(string? durum)
+        {
+            return durum?.Trim() switch
+            {
+                "Aktif" or "Devam Ediyor" or "DevamEdiyor" or "" or null => "DevamEdiyor",
+                "Beklemede" => "Beklemede",
+                "Tamamlandı" or "Tamamlandi" => "Tamamlandi",
+                _ => "DevamEdiyor"
+            };
+        }
+
         public async Task<IActionResult> Index()
         {
             if (!MuhasebeYetkisiVarMi())
@@ -44,14 +55,61 @@ namespace GDTasarim.Web.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            model.SantiyeAdi = model.SantiyeAdi.Trim();
-            if (string.IsNullOrWhiteSpace(model.Durum))
-                model.Durum = "DevamEdiyor";
+            try
+            {
+                model.SantiyeAdi = model.SantiyeAdi.Trim();
+                model.Konum = string.IsNullOrWhiteSpace(model.Konum) ? "-" : model.Konum.Trim();
+                model.Durum = NormalizeDurum(model.Durum);
 
-            _context.Santiyelers.Add(model);
-            await _context.SaveChangesAsync();
+                if (model.ToplamProjeKari < 0)
+                    model.ToplamProjeKari = 0;
 
-            TempData["Basari"] = "Yeni şantiye kaydı eklendi.";
+                if (model.PrimDagitimOrani < 0)
+                    model.PrimDagitimOrani = 0;
+
+                _context.Santiyelers.Add(model);
+                await _context.SaveChangesAsync();
+
+                TempData["Basari"] = "Yeni şantiye kaydı eklendi.";
+            }
+            catch (Exception ex)
+            {
+                var icHata = ex.InnerException?.Message ?? ex.Message;
+                TempData["Hata"] = $"Şantiye eklenirken hata oluştu: {icHata}";
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DurumGuncelle(int id, string durum)
+        {
+            if (!MuhasebeYetkisiVarMi())
+            {
+                TempData["Hata"] = "Şantiye durumu güncelleme yetkisi yalnızca Şirket Sahibi ve Muhasebeye aittir.";
+                return RedirectToAction("Index", "Home");
+            }
+
+            var santiye = await _context.Santiyelers.FindAsync(id);
+            if (santiye == null)
+            {
+                TempData["Hata"] = "Şantiye kaydı bulunamadı.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            try
+            {
+                santiye.Durum = NormalizeDurum(durum);
+                await _context.SaveChangesAsync();
+                TempData["Basari"] = "Şantiye durumu güncellendi.";
+            }
+            catch (Exception ex)
+            {
+                var icHata = ex.InnerException?.Message ?? ex.Message;
+                TempData["Hata"] = $"Durum güncellenirken hata oluştu: {icHata}";
+            }
+
             return RedirectToAction(nameof(Index));
         }
 

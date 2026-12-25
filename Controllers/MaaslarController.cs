@@ -35,6 +35,17 @@ namespace GDTasarim.Web.Controllers
                 p => $"{p.Ad} {p.Soyad}".Trim()
             );
 
+            var santiyeler = await _context.Santiyelers.ToListAsync();
+            ViewBag.SantiyeAdSozlugu = santiyeler.ToDictionary(
+                s => s.SantiyeId,
+                s => s.SantiyeAdi
+            );
+
+            var primler = await _context.IsSonuPrimleris
+                .OrderByDescending(p => p.PrimId)
+                .ToListAsync();
+            ViewBag.IsSonuPrimleri = primler;
+
             return View(maaslar);
         }
 
@@ -62,20 +73,49 @@ namespace GDTasarim.Web.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
-                if (bitis < baslangic)
+                if (bitis.Date < baslangic.Date)
                 {
                     TempData["Hata"] = "Bitiş tarihi başlangıç tarihinden küçük olamaz.";
                     return RedirectToAction(nameof(Index), new { seciliPersonelId = personelId });
                 }
 
-                await _context.Database.ExecuteSqlInterpolatedAsync(
-                    $"EXEC dbo.sp_DonemMaasHesapla @PersonelID={personelId}, @DonemBaslangic={baslangic:yyyy-MM-dd}, @DonemBitis={bitis:yyyy-MM-dd}");
+                var baslangicTarih = DateOnly.FromDateTime(baslangic);
+                var bitisTarih = DateOnly.FromDateTime(bitis);
+                var normalizePeriyot = string.IsNullOrWhiteSpace(periyot) ? "Aylik" : periyot.Trim();
 
-                TempData["Basari"] = $"Dönem maaş hesaplama ({periyot}) işlemi tamamlandı.";
+                bool mevcutKayit = await _context.MaasOdemeleris.AnyAsync(m =>
+                    m.PersonelId == personelId &&
+                    m.DonemBaslangic == baslangicTarih &&
+                    m.DonemBitis == bitisTarih &&
+                    m.OdemePeriyodu == normalizePeriyot);
+
+                if (mevcutKayit)
+                {
+                    TempData["Hata"] = "Bu çalışan ve dönem için maaş hesaplaması zaten yapılmış.";
+                    return RedirectToAction(nameof(Index), new { seciliPersonelId = personelId });
+                }
+
+                await _context.Database.ExecuteSqlInterpolatedAsync(
+                    $"EXEC dbo.sp_DonemMaasHesapla @PersonelID={personelId}, @DonemBaslangic={baslangicTarih:yyyy-MM-dd}, @DonemBitis={bitisTarih:yyyy-MM-dd}");
+
+                TempData["Basari"] = $"Dönem maaş hesaplama ({normalizePeriyot}) işlemi tamamlandı.";
+            }
+            catch (DbUpdateException)
+            {
+                TempData["Hata"] = "Bu çalışan ve dönem için maaş hesaplaması zaten yapılmış.";
             }
             catch (Exception ex)
             {
-                TempData["Hata"] = $"Maaş hesaplama sırasında hata oluştu: {ex.GetBaseException().Message}";
+                var mesaj = ex.GetBaseException().Message;
+                if (mesaj.Contains("UX_MaasOdemeleri_Personel_Donem", StringComparison.OrdinalIgnoreCase) ||
+                    mesaj.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase))
+                {
+                    TempData["Hata"] = "Bu çalışan ve dönem için maaş hesaplaması zaten yapılmış.";
+                }
+                else
+                {
+                    TempData["Hata"] = $"Maaş hesaplama sırasında hata oluştu: {mesaj}";
+                }
             }
 
             return RedirectToAction(nameof(Index), new { seciliPersonelId = personelId });
@@ -105,14 +145,36 @@ namespace GDTasarim.Web.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
+                bool primDagitilmisMi = await _context.IsSonuPrimleris
+                    .AnyAsync(p => p.SantiyeId == santiyeId);
+
+                if (primDagitilmisMi)
+                {
+                    TempData["Hata"] = "Bu şantiye için iş sonu prim dağıtımı zaten yapılmış.";
+                    return RedirectToAction(nameof(Index), new { seciliSantiyeId = santiyeId });
+                }
+
                 await _context.Database.ExecuteSqlInterpolatedAsync(
                     $"EXEC dbo.sp_IsSonuPrimDagit @SantiyeID={santiyeId}");
 
                 TempData["Basari"] = "Şantiye iş sonu prim dağıtımı tamamlandı.";
             }
+            catch (DbUpdateException)
+            {
+                TempData["Hata"] = "Bu şantiye için iş sonu prim dağıtımı zaten yapılmış.";
+            }
             catch (Exception ex)
             {
-                TempData["Hata"] = $"Prim dağıtımı sırasında hata oluştu: {ex.GetBaseException().Message}";
+                var mesaj = ex.GetBaseException().Message;
+                if (mesaj.Contains("UX_IsSonuPrimleri_Santiye_Personel", StringComparison.OrdinalIgnoreCase) ||
+                    mesaj.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase))
+                {
+                    TempData["Hata"] = "Bu şantiye için iş sonu prim dağıtımı zaten yapılmış.";
+                }
+                else
+                {
+                    TempData["Hata"] = $"Prim dağıtımı sırasında hata oluştu: {mesaj}";
+                }
             }
 
             return RedirectToAction(nameof(Index), new { seciliSantiyeId = santiyeId });
